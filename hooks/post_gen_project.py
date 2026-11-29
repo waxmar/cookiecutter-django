@@ -87,7 +87,9 @@ def remove_heroku_files():
             # Don't remove the file if we are using Travis CI but not using Heroku
             continue
         Path(file_name).unlink()
-    shutil.rmtree("bin")
+    post_compile = Path("bin", "post_compile")
+    if post_compile.exists():
+        post_compile.unlink()
 
 
 def remove_sass_files():

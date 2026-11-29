@@ -1,0 +1,9 @@
+[importlinter]
+root_package = {{cookiecutter.project_slug}}
+
+[importlinter:layers]
+name = Satellite app layers (higher layers may import lower layers)
+type = layers
+layers =
+    {{cookiecutter.project_slug}}.contrib
+    {{cookiecutter.project_slug}}.users
