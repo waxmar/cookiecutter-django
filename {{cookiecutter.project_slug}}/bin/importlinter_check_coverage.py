@@ -40,25 +40,24 @@ def extract_apps_from_settings():
 
 
 def extract_layers_from_importlinter():
-    """Extract all layers from .importlinter."""
+    """Extract all layers (module paths) from the [importlinter:layers] contract."""
     importlinter_path = Path(".importlinter")
     layers = []
     if not importlinter_path.exists():
-        return []
+        return layers
 
     with open(importlinter_path) as f:
-        in_layers = False
+        in_layers_list = False
         for line in f:
-            line = line.strip()
-            if line == "[layers]":
-                in_layers = True
+            stripped = line.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                in_layers_list = False
                 continue
-            if in_layers and line.startswith("[") and line != "[layers]":
-                in_layers = False
+            if stripped == "layers =":
+                in_layers_list = True
                 continue
-            if in_layers and "=" in line:
-                layer = line.split("=")[0].strip()
-                layers.append(layer)
+            if in_layers_list and stripped:
+                layers.append(stripped)
     return layers
 
 
@@ -79,10 +78,7 @@ def main():
         # Check if the app or a part of it is in layers
         found = False
         for layer in layers:
-            if app in layer or layer.endswith(app.split(".")[-1]):
-                found = True
-                break
-            if app == layer:
+            if app == layer or app in layer or layer.endswith("." + app.split(".")[-1]):
                 found = True
                 break
         if not found:
@@ -92,10 +88,9 @@ def main():
         logger.error("The following Django apps are not registered in .importlinter:")
         for app in missing_apps:
             logger.error("  - %s", app)
-        logger.error("Please add them to .importlinter, for example:")
+        logger.error("Please add them to the layers list in .importlinter, for example:")
         for app in missing_apps:
-            app_name = app.split(".")[-1] if "." in app else app
-            logger.error("  [layers]\n  %s = %s", app_name, app)
+            logger.error("  layers =\n      %s", app)
         sys.exit(1)
     else:
         logger.info("All Django apps are registered in .importlinter.")
