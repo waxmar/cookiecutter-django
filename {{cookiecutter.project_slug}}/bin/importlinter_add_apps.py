@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Automatically add new Django apps to .importlinter."""
+import logging
 import re
 from pathlib import Path
+
+logger = logging.getLogger("importlinter_add_apps")
 
 
 def extract_apps_from_settings():
     """Extract all Django apps from settings/base.py."""
     settings_path = Path("config/settings/base.py")
-    apps = []
     if not settings_path.exists():
-        print("⚠️  config/settings/base.py not found!")
-        return []
-    
+        raise FileNotFoundError("config/settings/base.py not found")
+
+    apps = []
     with open(settings_path) as f:
         in_local_apps = False
         in_installed_apps = False
@@ -58,24 +60,25 @@ def extract_existing_layers(importlinter_path):
 
 def main():
     """Main function: Add missing apps to .importlinter."""
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     apps = extract_apps_from_settings()
     importlinter_path = Path(".importlinter")
     existing_layers = extract_existing_layers(importlinter_path)
-    
+
     new_layers = []
     for app in apps:
         # Skip third-party packages
         if app.startswith("django") or app.startswith("allauth") or app.startswith("crispy"):
             continue
-        
+
         # Extract layer name (last part of the path)
         layer_name = app.split(".")[-1]
-        
+
         # Check if layer already exists
         if layer_name not in existing_layers:
             new_layers.append(f"{layer_name} = {app}")
             existing_layers.add(layer_name)
-    
+
     if new_layers:
         # Update .importlinter file
         if not importlinter_path.exists():
@@ -83,24 +86,24 @@ def main():
                 f.write("[importlinter]\n")
                 f.write("root_package = {{cookiecutter.project_slug}}\n\n")
                 f.write("[layers]\n")
-        
+
         # Check if [layers] exists
         with open(importlinter_path, "r") as f:
             content = f.read()
-        
+
         if "[layers]" not in content:
             content += "\n[layers]\n"
-        
+
         # Add new layers
         with open(importlinter_path, "a") as f:
             for layer in new_layers:
                 f.write(f"\n{layer}")
-        
-        print(f"✅ Added the following layers to .importlinter:")
+
+        logger.info("Added the following layers to .importlinter:")
         for layer in new_layers:
-            print(f"   {layer}")
+            logger.info("  %s", layer)
     else:
-        print("✅ All apps are already registered in .importlinter.")
+        logger.info("All apps are already registered in .importlinter.")
 
 
 if __name__ == "__main__":
